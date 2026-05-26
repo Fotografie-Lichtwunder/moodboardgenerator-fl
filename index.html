@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moodboard Generator · Fotografie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&family=Italiana&family=DM+Serif+Display:ital@0;1&family=Libre+Bodoni:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&family=Montserrat:wght@300;400;500&family=Karla:wght@300;400;500&family=Lato:wght@300;400&family=Work+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ui-bg: #f4f1ec;
+    --ui-card: #fbf9f5;
+    --ui-border: #e8e2d9;
+    --ui-text: #2a2520;
+    --ui-muted: #9a8f83;
+    --ui-accent: #b8936a;
+    --ui-primary: #2a2520;
+    --mb-bg: #faf7f2;
+    --mb-ink: #2a2520;
+    --mb-accent: #b8936a;
+    --mb-border: rgba(42,37,32,0.12);
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  .app-header {
+    background: var(--ui-card);
+    border-bottom: 1px solid var(--ui-border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .app-header-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    color: var(--ui-text);
+  }
+  .app-header-logo span { color: var(--ui-accent); }
+  .app-header-sub {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ui-muted);
+    margin-top: 1px;
+  }
+
+  /* ── LAYOUT ── */
+  .app-body {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 0;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--ui-card);
+    border-right: 1px solid var(--ui-border);
+    overflow-y: auto;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--ui-border); border-radius: 2px; }
+
+  .section {
+    background: var(--ui-bg);
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid var(--ui-border);
+  }
+  .section-title {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ui-muted);
+    font-weight: 500;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ui-muted);
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+  input[type="text"], input[type="color"], select {
+    width: 100%;
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: 5px;
+    padding: 7px 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--ui-text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus, select:focus { border-color: var(--ui-accent); }
+  select { cursor: pointer; }
+
+  .input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .input-row input[type="text"] { flex: 1; }
+  .color-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .color-row label { margin: 0; white-space: nowrap; min-width: 70px; }
+  .color-row input[type="color"] { width: 36px; height: 32px; padding: 2px; cursor: pointer; flex-shrink: 0; }
+  .color-row input[type="text"] { flex: 1; font-family: monospace; }
+
+  /* Button groups */
+  .btn-group { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .btn-toggle {
+    padding: 5px 11px;
+    border-radius: 20px;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-card);
+    font-size: 11px;
+    font-family: 'Inter', sans-serif;
+    color: var(--ui-muted);
+    cursor: pointer;
+    transition: all 0.18s;
+    letter-spacing: 0.04em;
+  }
+  .btn-toggle:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
+  .btn-toggle.active {
+    background: var(--ui-primary);
+    border-color: var(--ui-primary);
+    color: #fff;
+  }
+
+  /* Toggle switch */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .toggle-label { font-size: 12px; color: var(--ui-text); font-weight: 500; }
+  .toggle-switch {
+    position: relative;
+    width: 38px;
+    height: 20px;
+    cursor: pointer;
+  }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0;
+    background: var(--ui-border);
+    border-radius: 20px;
+    transition: 0.2s;
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    left: 3px; top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .toggle-switch input:checked + .toggle-slider { background: var(--ui-primary); }
+  .toggle-switch input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+  /* File upload */
+  .upload-area {
+    border: 1.5px dashed var(--ui-border);
+    border-radius: 6px;
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--ui-card);
+    margin-bottom: 10px;
+  }
+  .upload-area:hover { border-color: var(--ui-accent); background: #fdf9f5; }
+  .upload-area-text { font-size: 11px; color: var(--ui-muted); }
+  .upload-area-icon { font-size: 20px; margin-bottom: 4px; }
+  .upload-preview {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;
+  }
+  .upload-preview img {
+    width: 60px; height: 60px; object-fit: cover;
+    border-radius: 4px; border: 1px solid var(--ui-border);
+  }
+
+  /* Palette preview */
+  .palette-preview {
+    display: flex; gap: 6px; margin-top: 10px;
+  }
+  .palette-swatch {
+    flex: 1; height: 28px; border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.06);
+    transition: transform 0.15s;
+    cursor: default;
+    position: relative;
+  }
+  .palette-swatch:hover::after {
+    content: attr(data-hex);
+    position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+    background: var(--ui-text); color: white;
+    font-size: 9px; padding: 2px 6px; border-radius: 3px;
+    font-family: monospace; white-space: nowrap;
+  }
+
+  /* Action buttons */
+  .btn-primary {
+    width: 100%;
+    padding: 12px;
+    background: var(--ui-primary);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary:hover { background: #1a1510; transform: translateY(-1px); }
+  .btn-secondary {
+    width: 100%;
+    padding: 11px;
+    background: transparent;
+    color: var(--ui-text);
+    border: 1.5px solid var(--ui-border);
+    border-radius: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: none;
+  }
+  .btn-secondary:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
+  .btn-secondary.visible { display: block; }
+
+  .action-group { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+
+  /* Status */
+  .status-msg {
+    font-size: 11px;
+    color: var(--ui-muted);
+    text-align: center;
+    padding: 6px;
+    display: none;
+  }
+  .status-msg.visible { display: block; }
+
+  /* font selects */
+  .font-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 0; }
+
+  /* ── MAIN AREA ── */
+  .main-area {
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-y: auto;
+    background: #ece8e0;
+  }
+
+  .moodboard-placeholder {
+    width: 100%;
+    max-width: 900px;
+    aspect-ratio: 4/3;
+    background: var(--ui-card);
+    border: 2px dashed var(--ui-border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--ui-muted);
+  }
+  .placeholder-icon { font-size: 36px; opacity: 0.4; }
+  .placeholder-text { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 300; letter-spacing: 0.08em; }
+  .placeholder-sub { font-size: 12px; letter-spacing: 0.1em; opacity: 0.6; }
+
+  /* ── MOODBOARD ── */
+  #moodboard {
+    width: 100%;
+    max-width: 960px;
+    aspect-ratio: 4/3;
+    background: var(--mb-bg);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+  }
+  #moodboard.visible { display: flex; }
+
+  .mb-header {
+    padding: 28px 40px 16px;
+    text-align: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .mb-studio-tag {
+    position: absolute;
+    top: 24px; right: 36px;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--mb-ink);
+    font-family: 'Inter', sans-serif;
+    background: var(--mb-ink);
+    color: var(--mb-bg);
+    padding: 4px 10px;
+    border-radius: 2px;
+    max-width: 120px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mb-logo {
+    position: absolute;
+    top: 18px; right: 32px;
+    max-width: 90px;
+    max-height: 48px;
+    object-fit: contain;
+  }
+  .mb-title {
+    font-size: clamp(22px, 3vw, 34px);
+    font-weight: 300;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--mb-ink);
+    line-height: 1.1;
+  }
+  .mb-subtitle {
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--mb-ink);
+    opacity: 0.55;
+    margin-top: 7px;
+    font-family: 'Inter', sans-serif;
+  }
+  .mb-rule {
+    width: 40px;
+    height: 1px;
+    background: var(--mb-accent);
+    margin: 12px auto 0;
+  }
+
+  .mb-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 0;
+    min-height: 0;
+    padding: 0 20px;
+  }
+
+  .mb-col {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .mb-col + .mb-col { border-left: 1px solid var(--mb-border); }
+
+  /* Col 1 – Vision */
+  .mb-col-title {
+    font-size: 8.5px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--mb-ink);
+    opacity: 0.45;
+    font-family: 'Inter', sans-serif;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+  .vision-table { width: 100%; flex-shrink: 0; }
+  .vision-table tr td {
+    padding: 4px 0;
+    font-size: 11px;
+    line-height: 1.3;
+    vertical-align: top;
+  }
+  .vision-table .v-label {
+    font-style: italic;
+    color: var(--mb-ink);
+    opacity: 0.5;
+    width: 48%;
+    font-family: var(--mb-display-font, 'Cormorant Garamond'), serif;
+    font-size: 11px;
+    padding-right: 8px;
+  }
+  .vision-table .v-val {
+    color: var(--mb-ink);
+    font-family: var(--mb-body-font, 'Inter'), sans-serif;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .vision-divider {
+    width: 100%; height: 1px;
+    background: var(--mb-border);
+    margin: 10px 0;
+    flex-shrink: 0;
+  }
+  .palette-circles {
+    display: flex; gap: 5px; align-items: center; flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .palette-circle {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.08);
+    flex-shrink: 0;
+  }
+  .palette-mini-swatches {
+    display: flex; gap: 3px; margin-top: 8px; flex-shrink: 0;
+  }
+  .palette-mini-swatch {
+    flex: 1; height: 8px; border-radius: 2px;
+  }
+
+  /* Col 2+3 – Photo grid */
+  .mb-photo-grid-wrap {
+    padding: 12px 10px;
+    display: flex;
+    align-items: stretch;
+    min-height: 0;
+    overflow: hidden;
+    grid-column: span 2;
+    border-left: 1px solid var(--mb-border);
+  }
+  .mb-photo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 5px;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .mb-photo-cell {
+    overflow: hidden;
+    min-width: 0; min-height: 0;
+    background: var(--ui-border);
+    border-radius: 2px;
+  }
+  .mb-photo-cell img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .mb-photo-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: #ece8e0;
+    color: #bbb;
+    font-size: 20px;
+  }
+
+  /* Col 4 – Clothing */
+  .outfit-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 7px 0;
+    flex-shrink: 0;
+  }
+  .outfit-item + .outfit-item { border-top: 1px solid var(--mb-border); }
+  .outfit-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    margin-top: 2px;
+    flex-shrink: 0;
+    border: 1px solid rgba(0,0,0,0.08);
+  }
+  .outfit-text { flex: 1; min-width: 0; }
+  .outfit-piece {
+    font-style: italic;
+    font-weight: 600;
+    font-size: 11px;
+    color: var(--mb-ink);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .outfit-details {
+    font-size: 9.5px;
+    color: var(--mb-ink);
+    opacity: 0.55;
+    line-height: 1.4;
+    margin-top: 1px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  /* Footer */
+  .mb-footer {
+    padding: 10px 36px 14px;
+    border-top: 1px solid var(--mb-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .mb-footer-tags {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--mb-ink);
+    opacity: 0.45;
+    font-family: 'Inter', sans-serif;
+  }
+  .mb-footer-credit {
+    font-family: var(--mb-display-font, 'Cormorant Garamond'), serif;
+    font-size: 11px;
+    font-style: italic;
+    color: var(--mb-ink);
+    opacity: 0.5;
+  }
+
+  /* Spinner */
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div>
+    <div class="app-header-logo">Moodboard <span>Studio</span></div>
+    <div class="app-header-sub">Generator für Fotografen</div>
+  </div>
+</header>
+
+<div class="app-body">
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+
+    <!-- BRANDING -->
+    <div class="section">
+      <div class="section-title">Branding</div>
+
+      <label>Logo hochladen (PNG/SVG)</label>
+      <div class="upload-area" onclick="document.getElementById('logoUpload').click()" id="logoArea">
+        <div class="upload-area-icon">⬆</div>
+        <div class="upload-area-text">Logo hierher ziehen oder klicken</div>
+      </div>
+      <input type="file" id="logoUpload" accept=".png,.svg,image/png,image/svg+xml">
+
+      <label>Studio-Name (Fallback)</label>
+      <input type="text" id="studioName" value="Studio Lichtfang" style="margin-bottom:12px">
+
+      <label>Hintergrundfarbe</label>
+      <div class="color-row">
+        <input type="color" id="colorBg" value="#faf7f2">
+        <input type="text" id="colorBgHex" value="#faf7f2" style="font-family:monospace">
+      </div>
+
+      <label>Textfarbe</label>
+      <div class="color-row">
+        <input type="color" id="colorInk" value="#2a2520">
+        <input type="text" id="colorInkHex" value="#2a2520" style="font-family:monospace">
+      </div>
+
+      <label>Akzentfarbe</label>
+      <div class="color-row">
+        <input type="color" id="colorAccent" value="#b8936a">
+        <input type="text" id="colorAccentHex" value="#b8936a" style="font-family:monospace">
+      </div>
+
+      <label>Display-Schrift</label>
+      <select id="fontDisplay" style="margin-bottom:10px">
+        <option value="Cormorant Garamond">Cormorant Garamond</option>
+        <option value="Playfair Display">Playfair Display</option>
+        <option value="Italiana">Italiana</option>
+        <option value="DM Serif Display">DM Serif Display</option>
+        <option value="Libre Bodoni">Libre Bodoni</option>
+      </select>
+
+      <label>Body-Schrift</label>
+      <select id="fontBody">
+        <option value="Inter">Inter</option>
+        <option value="Montserrat">Montserrat</option>
+        <option value="Karla">Karla</option>
+        <option value="Lato">Lato</option>
+        <option value="Work Sans">Work Sans</option>
+      </select>
+    </div>
+
+    <!-- INHALT -->
+    <div class="section">
+      <div class="section-title">Inhalt</div>
+
+      <label>Moodboard-Titel</label>
+      <input type="text" id="mbTitle" value="Herbst Shooting" style="margin-bottom:10px">
+
+      <label>Untertitel</label>
+      <input type="text" id="mbSubtitle" value="Familien & Lifestyle · 2025" style="margin-bottom:14px">
+
+      <label>Hauptfarbe (Hex oder Upload)</label>
+      <div class="input-row">
+        <input type="color" id="paletteColor" value="#b8936a" style="width:38px;height:34px;flex-shrink:0;padding:2px;cursor:pointer;border-radius:5px;border:1px solid var(--ui-border)">
+        <input type="text" id="paletteHex" placeholder="#b8936a" value="#b8936a">
+        <div class="upload-area" style="margin:0;padding:7px 10px;border-radius:5px;" onclick="document.getElementById('palettePhotoUpload').click()" title="Foto hochladen – Farbe wird extrahiert">
+          <div class="upload-area-text" style="font-size:10px">📷</div>
+        </div>
+      </div>
+      <input type="file" id="palettePhotoUpload" accept="image/*">
+
+      <div class="palette-preview" id="palettePreview">
+        <div class="palette-swatch" data-hex="#e8d9c8" style="background:#e8d9c8"></div>
+        <div class="palette-swatch" data-hex="#d4b898" style="background:#d4b898"></div>
+        <div class="palette-swatch" data-hex="#b8936a" style="background:#b8936a"></div>
+        <div class="palette-swatch" data-hex="#8a6a45" style="background:#8a6a45"></div>
+        <div class="palette-swatch" data-hex="#5c3f20" style="background:#5c3f20"></div>
+      </div>
+    </div>
+
+    <!-- SHOOTING -->
+    <div class="section">
+      <div class="section-title">Shooting</div>
+
+      <label>Location</label>
+      <div class="btn-group" id="grpLocation">
+        <button class="btn-toggle active" data-val="Indoor">Indoor</button>
+        <button class="btn-toggle" data-val="Studio">Studio</button>
+        <button class="btn-toggle" data-val="Wiese">Wiese</button>
+        <button class="btn-toggle" data-val="Feld">Feld</button>
+        <button class="btn-toggle" data-val="Wald">Wald</button>
+        <button class="btn-toggle" data-val="Düne">Düne</button>
+      </div>
+
+      <label>Shooting-Art</label>
+      <div class="btn-group" id="grpType">
+        <button class="btn-toggle active" data-val="Familie">Familie</button>
+        <button class="btn-toggle" data-val="Newborn">Newborn</button>
+        <button class="btn-toggle" data-val="Babybauch">Babybauch</button>
+        <button class="btn-toggle" data-val="Business">Business</button>
+        <button class="btn-toggle" data-val="Hochzeit">Hochzeit</button>
+        <button class="btn-toggle" data-val="Paar">Paar</button>
+      </div>
+
+      <label>Stilrichtung</label>
+      <div class="btn-group" id="grpStyle">
+        <button class="btn-toggle active" data-val="Clean">Clean</button>
+        <button class="btn-toggle" data-val="Boho">Boho</button>
+        <button class="btn-toggle" data-val="Chic">Chic</button>
+        <button class="btn-toggle" data-val="Editorial">Editorial</button>
+        <button class="btn-toggle" data-val="Vintage">Vintage</button>
+        <button class="btn-toggle" data-val="Modern">Modern</button>
+      </div>
+    </div>
+
+    <!-- BILDER -->
+    <div class="section">
+      <div class="section-title">Bilder</div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">Inspiration (Unsplash)</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggleUnsplash" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div id="ownImagesSection">
+        <div class="toggle-row">
+          <span class="toggle-label">Eigene Bilder (4 Fotos)</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggleOwnImages">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div id="ownImagesUpload" style="display:none">
+          <div class="upload-area" onclick="document.getElementById('ownImages').click()">
+            <div class="upload-area-icon">🖼</div>
+            <div class="upload-area-text">4 Bilder hochladen (JPG/PNG)</div>
+          </div>
+          <input type="file" id="ownImages" accept="image/*" multiple>
+          <div class="upload-preview" id="ownImagesPreview"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLOTHING AI -->
+    <div class="section">
+      <div class="section-title">Outfit-Inspiration</div>
+      <div class="toggle-row">
+        <span class="toggle-label">KI-Outfits generieren</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggleAI" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div style="font-size:10.5px;color:var(--ui-muted);line-height:1.5">
+        Passend zu Stil, Shooting und Farbpalette – via Claude AI
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="section">
+      <div class="action-group">
+        <button class="btn-primary" id="btnGenerate">
+          Moodboard generieren
+        </button>
+        <div class="status-msg" id="statusMsg">Bilder werden geladen…</div>
+        <button class="btn-secondary" id="btnDownload">
+          PNG herunterladen
+        </button>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ── MAIN AREA ── -->
+  <main class="main-area">
+    <div class="moodboard-placeholder" id="placeholder">
+      <div class="placeholder-icon">✦</div>
+      <div class="placeholder-text">Dein Moodboard erscheint hier</div>
+      <div class="placeholder-sub">Einstellungen wählen und generieren</div>
+    </div>
+
+    <!-- MOODBOARD -->
+    <div id="moodboard">
+      <!-- Header -->
+      <div class="mb-header">
+        <img class="mb-logo" id="mbLogo" style="display:none" alt="Logo">
+        <div class="mb-studio-tag" id="mbStudioTag">Studio Lichtfang</div>
+        <div class="mb-title" id="mbTitleEl">Herbst Shooting</div>
+        <div class="mb-subtitle" id="mbSubtitleEl">Familien & Lifestyle · 2025</div>
+        <div class="mb-rule" id="mbRule"></div>
+      </div>
+
+      <!-- Body -->
+      <div class="mb-body">
+        <!-- Col 1: Vision -->
+        <div class="mb-col">
+          <div class="mb-col-title">Vision</div>
+          <table class="vision-table">
+            <tr><td class="v-label">Stilrichtung</td><td class="v-val" id="vStyle">Clean</td></tr>
+            <tr><td class="v-label">Shooting</td><td class="v-val" id="vType">Familie</td></tr>
+            <tr><td class="v-label">Location</td><td class="v-val" id="vLocation">Indoor</td></tr>
+            <tr><td class="v-label">Stimmung</td><td class="v-val" id="vMood">Warm & Authentisch</td></tr>
+          </table>
+          <div class="vision-divider"></div>
+          <div class="mb-col-title">Farbpalette</div>
+          <div class="palette-circles" id="mbPaletteCircles"></div>
+          <div class="palette-mini-swatches" id="mbPaletteSwatches"></div>
+        </div>
+
+        <!-- Col 2+3: Photos -->
+        <div class="mb-photo-grid-wrap">
+          <div class="mb-photo-grid" id="mbPhotoGrid">
+            <div class="mb-photo-cell"><div class="mb-photo-placeholder">○</div></div>
+            <div class="mb-photo-cell"><div class="mb-photo-placeholder">○</div></div>
+            <div class="mb-photo-cell"><div class="mb-photo-placeholder">○</div></div>
+            <div class="mb-photo-cell"><div class="mb-photo-placeholder">○</div></div>
+          </div>
+        </div>
+
+        <!-- Col 4: Clothing -->
+        <div class="mb-col">
+          <div class="mb-col-title" style="font-style:italic;font-family:var(--mb-display-font,'Cormorant Garamond'),serif;font-size:10px;letter-spacing:0.12em;opacity:0.55">Outfit Inspiration</div>
+          <div id="mbOutfits">
+            <div style="font-size:11px;color:var(--mb-ink);opacity:0.4;font-style:italic;font-family:var(--mb-display-font,'Cormorant Garamond'),serif">Outfits werden geladen…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="mb-footer">
+        <div class="mb-footer-tags" id="mbFooterTags">Clean · Familie · Indoor</div>
+        <div class="mb-footer-credit" id="mbFooterCredit">Curated by Studio Lichtfang · 2025</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+const state = {
+  logoBase64: null,
+  ownImages: [],
+  palette: ['#e8d9c8','#d4b898','#b8936a','#8a6a45','#5c3f20'],
+};
+
+// ═══════════════════════════════════════════════════════
+// PALETTE GENERATOR (HSL-based)
+// ═══════════════════════════════════════════════════════
+function hexToHsl(hex) {
+  let r = parseInt(hex.slice(1,3),16)/255;
+  let g = parseInt(hex.slice(3,5),16)/255;
+  let b = parseInt(hex.slice(5,7),16)/255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b);
+  let h,s,l = (max+min)/2;
+  if(max===min){ h=s=0; }
+  else {
+    const d = max-min;
+    s = l>0.5 ? d/(2-max-min) : d/(max+min);
+    switch(max){
+      case r: h=(g-b)/d+(g<b?6:0); break;
+      case g: h=(b-r)/d+2; break;
+      case b: h=(r-g)/d+4; break;
+    }
+    h/=6;
+  }
+  return [h*360, s*100, l*100];
+}
+
+function hslToHex(h,s,l) {
+  h/=360; s/=100; l/=100;
+  let r,g,b;
+  if(s===0){ r=g=b=l; }
+  else {
+    const hue2rgb=(p,q,t)=>{
+      if(t<0)t+=1; if(t>1)t-=1;
+      if(t<1/6)return p+(q-p)*6*t;
+      if(t<1/2)return q;
+      if(t<2/3)return p+(q-p)*(2/3-t)*6;
+      return p;
+    };
+    const q=l<0.5?l*(1+s):l+s-l*s, p=2*l-q;
+    r=hue2rgb(p,q,h+1/3);
+    g=hue2rgb(p,q,h);
+    b=hue2rgb(p,q,h-1/3);
+  }
+  return '#'+[r,g,b].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');
+}
+
+function generatePalette(hex) {
+  const [h,s,l] = hexToHsl(hex);
+  return [
+    hslToHex(h, Math.max(s-10,0), Math.min(l+22,92)),
+    hslToHex(h, Math.max(s-5,0),  Math.min(l+11,80)),
+    hex,
+    hslToHex(h, Math.min(s+5,100), Math.max(l-14,10)),
+    hslToHex(h, Math.min(s+8,100), Math.max(l-28,5)),
+  ];
+}
+
+function updatePaletteUI(palette) {
+  state.palette = palette;
+  const preview = document.getElementById('palettePreview');
+  preview.innerHTML = '';
+  palette.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'palette-swatch';
+    d.style.background = c;
+    d.setAttribute('data-hex', c);
+    preview.appendChild(d);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// COLOR INPUTS SYNC
+// ═══════════════════════════════════════════════════════
+function syncColorPair(pickerId, hexId, cssVar) {
+  const picker = document.getElementById(pickerId);
+  const hex = document.getElementById(hexId);
+  picker.addEventListener('input', () => {
+    hex.value = picker.value;
+    document.documentElement.style.setProperty(cssVar, picker.value);
+    if(cssVar === '--mb-accent') updatePalette(picker.value);
+  });
+  hex.addEventListener('input', () => {
+    if(/^#[0-9a-fA-F]{6}$/.test(hex.value)) {
+      picker.value = hex.value;
+      document.documentElement.style.setProperty(cssVar, hex.value);
+      if(cssVar === '--mb-accent') updatePalette(hex.value);
+    }
+  });
+}
+
+function updatePalette(hex) {
+  document.getElementById('paletteColor').value = hex;
+  document.getElementById('paletteHex').value = hex;
+  const pal = generatePalette(hex);
+  updatePaletteUI(pal);
+}
+
+syncColorPair('colorBg','colorBgHex','--mb-bg');
+syncColorPair('colorInk','colorInkHex','--mb-ink');
+syncColorPair('colorAccent','colorAccentHex','--mb-accent');
+
+// palette hex input
+document.getElementById('paletteHex').addEventListener('input', function() {
+  if(/^#[0-9a-fA-F]{6}$/.test(this.value)) {
+    document.getElementById('paletteColor').value = this.value;
+    updatePaletteUI(generatePalette(this.value));
+  }
+});
+document.getElementById('paletteColor').addEventListener('input', function() {
+  document.getElementById('paletteHex').value = this.value;
+  updatePaletteUI(generatePalette(this.value));
+});
+
+// ═══════════════════════════════════════════════════════
+// PALETTE FROM PHOTO
+// ═══════════════════════════════════════════════════════
+document.getElementById('palettePhotoUpload').addEventListener('change', function(e) {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 50; canvas.height = 50;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, 50, 50);
+      const data = ctx.getImageData(0,0,50,50).data;
+      let r=0,g=0,b=0,n=0;
+      for(let i=0;i<data.length;i+=16){
+        r+=data[i]; g+=data[i+1]; b+=data[i+2]; n++;
+      }
+      const hex = '#'+[r,g,b].map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join('');
+      document.getElementById('paletteHex').value = hex;
+      document.getElementById('paletteColor').value = hex;
+      updatePaletteUI(generatePalette(hex));
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// ═══════════════════════════════════════════════════════
+// LOGO UPLOAD
+// ═══════════════════════════════════════════════════════
+document.getElementById('logoUpload').addEventListener('change', function(e) {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    state.logoBase64 = ev.target.result;
+    document.getElementById('logoArea').innerHTML = `<img src="${ev.target.result}" style="max-height:50px;max-width:200px;object-fit:contain">`;
+  };
+  reader.readAsDataURL(file);
+});
+
+// ═══════════════════════════════════════════════════════
+// FONT SELECTS
+// ═══════════════════════════════════════════════════════
+document.getElementById('fontDisplay').addEventListener('change', function() {
+  document.documentElement.style.setProperty('--mb-display-font', `'${this.value}'`);
+  document.getElementById('moodboard').style.setProperty('--mb-display-font', `'${this.value}'`);
+});
+document.getElementById('fontBody').addEventListener('change', function() {
+  document.documentElement.style.setProperty('--mb-body-font', `'${this.value}'`);
+});
+
+// ═══════════════════════════════════════════════════════
+// BUTTON GROUPS (single select)
+// ═══════════════════════════════════════════════════════
+document.querySelectorAll('.btn-group').forEach(grp => {
+  grp.querySelectorAll('.btn-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      grp.querySelectorAll('.btn-toggle').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+});
+
+function getSelected(grpId) {
+  const btn = document.querySelector(`#${grpId} .btn-toggle.active`);
+  return btn ? btn.dataset.val : '';
+}
+
+// ═══════════════════════════════════════════════════════
+// TOGGLES
+// ═══════════════════════════════════════════════════════
+document.getElementById('toggleOwnImages').addEventListener('change', function() {
+  document.getElementById('ownImagesUpload').style.display = this.checked ? 'block' : 'none';
+  if(this.checked) document.getElementById('toggleUnsplash').checked = false;
+});
+document.getElementById('toggleUnsplash').addEventListener('change', function() {
+  if(this.checked) document.getElementById('toggleOwnImages').checked = false;
+  document.getElementById('ownImagesUpload').style.display = 'none';
+});
+
+// ═══════════════════════════════════════════════════════
+// OWN IMAGES UPLOAD
+// ═══════════════════════════════════════════════════════
+document.getElementById('ownImages').addEventListener('change', function(e) {
+  state.ownImages = [];
+  const preview = document.getElementById('ownImagesPreview');
+  preview.innerHTML = '';
+  const files = Array.from(e.target.files).slice(0,4);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      state.ownImages.push(ev.target.result);
+      const img = document.createElement('img');
+      img.src = ev.target.result;
+      preview.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// UNSPLASH IMAGES
+// ═══════════════════════════════════════════════════════
+function buildUnsplashUrl(style, type, location, idx) {
+  const keywords = [style, type, location, 'photography'].filter(Boolean).join(',');
+  // Use picsum as fallback since source.unsplash requires API key
+  const unsplashKeywords = encodeURIComponent([type, style, location].join(' '));
+  return `https://source.unsplash.com/600x800/?${unsplashKeywords}&sig=${idx}`;
+}
+
+async function loadUnsplashImages(style, type, location) {
+  const urls = [0,1,2,3].map(i => buildUnsplashUrl(style, type, location, i + Date.now()));
+  return urls;
+}
+
+// ═══════════════════════════════════════════════════════
+// MOOD MAPPING
+// ═══════════════════════════════════════════════════════
+const moodMap = {
+  'Clean': 'Klar & Zeitlos',
+  'Boho': 'Wild & Natürlich',
+  'Chic': 'Elegant & Raffiniert',
+  'Editorial': 'Dramatisch & Mutig',
+  'Vintage': 'Nostalgisch & Warm',
+  'Modern': 'Frisch & Kontrastreich',
+};
+
+// ═══════════════════════════════════════════════════════
+// STATIC OUTFIT FALLBACKS
+// ═══════════════════════════════════════════════════════
+const staticOutfits = {
+  'Familie': [
+    {piece:'Mama – Leinenkleid', details:'Fließend, A-Linie, natürlich', color_hex:'#c8a882'},
+    {piece:'Papa – Leinenhemd', details:'Relaxed Fit, aufgeknöpft', color_hex:'#8b7355'},
+    {piece:'Kind – Smockkleid', details:'Baumwolle, mit Rüschen', color_hex:'#e8d5c0'},
+    {piece:'Schuhe – Sandalen', details:'Leder, nude, für alle', color_hex:'#d4b896'},
+  ],
+  'Newborn': [
+    {piece:'Mama – Wickelkleid', details:'Stretch-Jersey, weich fließend', color_hex:'#e2d0be'},
+    {piece:'Wrap – Musselin', details:'Naturfaser, 5m Länge', color_hex:'#f0e8dc'},
+    {piece:'Körbchen-Decke', details:'Strick, grob gewebt', color_hex:'#c4b09a'},
+    {piece:'Haarband Mama', details:'Satin, schmal, elegant', color_hex:'#b8936a'},
+  ],
+  'Hochzeit': [
+    {piece:'Brautkleid', details:'A-Linie, Chiffon, ärmellos', color_hex:'#f5f0ea'},
+    {piece:'Anzug Bräutigam', details:'Slim Fit, Wolle, beige', color_hex:'#9e8b78'},
+    {piece:'Brautstrauß', details:'Wildblumen, Eukalyptus', color_hex:'#a8b89a'},
+    {piece:'Accessoires', details:'Perlenschmuck, zart vergoldet', color_hex:'#d4b874'},
+  ],
+  'Paar': [
+    {piece:'Sie – Midi-Kleid', details:'Satin, V-Ausschnitt, fließend', color_hex:'#c9a47a'},
+    {piece:'Er – Rollkragen', details:'Kaschmir, Slim Fit', color_hex:'#6b5c4c'},
+    {piece:'Mantel', details:'Wollmix, oversized, camel', color_hex:'#b08d6a'},
+    {piece:'Schuhe', details:'Chelsea Boots, Leder, cognac', color_hex:'#8b6340'},
+  ],
+  'Business': [
+    {piece:'Blazer', details:'Structured Fit, Wolle, slate', color_hex:'#7a8a96'},
+    {piece:'Bluse', details:'Seide, cremeweiß, tailored', color_hex:'#f4ede4'},
+    {piece:'Hose', details:'Wide Leg, high waist, beige', color_hex:'#c5b49e'},
+    {piece:'Tasche', details:'Strukturleder, cognac, klein', color_hex:'#9a6b40'},
+  ],
+  'Babybauch': [
+    {piece:'Mama – Empire-Kleid', details:'Chiffon, gerüscht, weich', color_hex:'#ddc9b5'},
+    {piece:'Wrap – Stretch', details:'Jersey, body-nah', color_hex:'#e8d0bc'},
+    {piece:'Partner-Outfit', details:'Rollkragen, schlicht', color_hex:'#6b5c4c'},
+    {piece:'Haarschmuck', details:'Blüten, getrocknet, boho', color_hex:'#c4956a'},
+  ],
+};
+
+function getFallbackOutfits(type) {
+  return staticOutfits[type] || staticOutfits['Familie'];
+}
+
+// ═══════════════════════════════════════════════════════
+// AI OUTFIT GENERATION
+// ═══════════════════════════════════════════════════════
+async function generateOutfitsAI(style, type, location, palette) {
+  const paletteStr = palette.join(', ');
+  const prompt = `Du bist ein professioneller Fashion-Stylist für Fotoshooting-Moodboards.
+Generiere 4 Outfit-Vorschläge für ein ${type}-Shooting in der Location "${location}" im Stil "${style}".
+Die Farbpalette ist: ${paletteStr}.
+Bei Familien- oder Paar-Shootings: unterschiedliche Outfits (Mama, Papa, Kind usw.).
+
+Antworte NUR mit einem validen JSON-Array ohne Markdown, ohne Erklärungen, ohne Backticks.
+Format:
+[{"piece":"Name","details":"Material, Schnitt (max 12 Wörter)","color_hex":"#xxxxxx"}]`;
+
+  const response = await fetch('/api/clothing', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 1000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  if(!response.ok) throw new Error('API error');
+  const data = await response.json();
+  const text = data.content?.find(c=>c.type==='text')?.text || '';
+  const clean = text.replace(/```json|```/g,'').trim();
+  return JSON.parse(clean);
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER OUTFIT ITEMS
+// ═══════════════════════════════════════════════════════
+function renderOutfits(outfits) {
+  const container = document.getElementById('mbOutfits');
+  container.innerHTML = outfits.map((o,i) => `
+    <div class="outfit-item">
+      <div class="outfit-dot" style="background:${o.color_hex}"></div>
+      <div class="outfit-text">
+        <div class="outfit-piece" style="font-family:var(--mb-display-font,'Cormorant Garamond'),serif">${o.piece}</div>
+        <div class="outfit-details" style="font-family:var(--mb-body-font,'Inter'),sans-serif">${o.details}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER PHOTO GRID
+// ═══════════════════════════════════════════════════════
+function renderPhotoGrid(urls) {
+  const grid = document.getElementById('mbPhotoGrid');
+  grid.innerHTML = urls.map(url => `
+    <div class="mb-photo-cell">
+      <img src="${url}" alt="" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'mb-photo-placeholder\\'>○</div>'">
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// GENERATE MOODBOARD
+// ═══════════════════════════════════════════════════════
+document.getElementById('btnGenerate').addEventListener('click', async () => {
+  const btn = document.getElementById('btnGenerate');
+  const status = document.getElementById('statusMsg');
+  btn.innerHTML = '<span class="spinner"></span>Wird erstellt…';
+  btn.disabled = true;
+  status.textContent = 'Moodboard wird aufgebaut…';
+  status.classList.add('visible');
+
+  // Gather values
+  const title = document.getElementById('mbTitle').value || 'Moodboard';
+  const subtitle = document.getElementById('mbSubtitle').value;
+  const studio = document.getElementById('studioName').value || 'Studio';
+  const style = getSelected('grpStyle');
+  const type = getSelected('grpType');
+  const location = getSelected('grpLocation');
+  const displayFont = document.getElementById('fontDisplay').value;
+  const bodyFont = document.getElementById('fontBody').value;
+  const useAI = document.getElementById('toggleAI').checked;
+  const useOwnImages = document.getElementById('toggleOwnImages').checked;
+
+  // Apply fonts & colors to moodboard
+  const mb = document.getElementById('moodboard');
+  mb.style.setProperty('--mb-display-font', `'${displayFont}'`);
+  mb.style.setProperty('--mb-body-font', `'${bodyFont}'`);
+  mb.style.setProperty('--mb-bg', document.getElementById('colorBg').value);
+  mb.style.setProperty('--mb-ink', document.getElementById('colorInk').value);
+  mb.style.setProperty('--mb-accent', document.getElementById('colorAccent').value);
+
+  // Title & subtitle
+  document.getElementById('mbTitleEl').style.fontFamily = `'${displayFont}', serif`;
+  document.getElementById('mbTitleEl').textContent = title;
+  document.getElementById('mbSubtitleEl').textContent = subtitle;
+  document.getElementById('mbSubtitleEl').style.fontFamily = `'${bodyFont}', sans-serif`;
+
+  // Logo or studio tag
+  const logoEl = document.getElementById('mbLogo');
+  const tagEl = document.getElementById('mbStudioTag');
+  if(state.logoBase64) {
+    logoEl.src = state.logoBase64;
+    logoEl.style.display = 'block';
+    tagEl.style.display = 'none';
+  } else {
+    logoEl.style.display = 'none';
+    tagEl.style.display = 'block';
+    tagEl.textContent = studio;
+    tagEl.style.fontFamily = `'${bodyFont}', sans-serif`;
+  }
+
+  // Vision table
+  document.getElementById('vStyle').textContent = style;
+  document.getElementById('vType').textContent = type;
+  document.getElementById('vLocation').textContent = location;
+  document.getElementById('vMood').textContent = moodMap[style] || 'Warm & Natürlich';
+  document.querySelectorAll('.v-label').forEach(el => el.style.fontFamily = `'${displayFont}', serif`);
+  document.querySelectorAll('.v-val').forEach(el => el.style.fontFamily = `'${bodyFont}', sans-serif`);
+
+  // Palette
+  const pal = state.palette;
+  const circles = document.getElementById('mbPaletteCircles');
+  circles.innerHTML = pal.map(c=>`<div class="palette-circle" style="background:${c}"></div>`).join('');
+  const swatches = document.getElementById('mbPaletteSwatches');
+  swatches.innerHTML = pal.map(c=>`<div class="palette-mini-swatch" style="background:${c}"></div>`).join('');
+
+  // Footer
+  const footerTags = document.getElementById('mbFooterTags');
+  footerTags.textContent = `${style} · ${type} · ${location}`;
+  footerTags.style.fontFamily = `'${bodyFont}', sans-serif`;
+  const footerCredit = document.getElementById('mbFooterCredit');
+  footerCredit.textContent = `Curated by ${studio} · ${new Date().getFullYear()}`;
+  footerCredit.style.fontFamily = `'${displayFont}', serif`;
+
+  // Show moodboard, hide placeholder
+  document.getElementById('placeholder').style.display = 'none';
+  mb.classList.add('visible');
+
+  // IMAGES
+  status.textContent = 'Bilder werden geladen…';
+  try {
+    if(useOwnImages && state.ownImages.length > 0) {
+      const imgs = [...state.ownImages];
+      while(imgs.length < 4) imgs.push(null);
+      const cells = document.getElementById('mbPhotoGrid');
+      cells.innerHTML = imgs.slice(0,4).map(url => url
+        ? `<div class="mb-photo-cell"><img src="${url}" alt=""></div>`
+        : `<div class="mb-photo-cell"><div class="mb-photo-placeholder">○</div></div>`
+      ).join('');
+    } else {
+      const urls = await loadUnsplashImages(style, type, location);
+      renderPhotoGrid(urls);
+    }
+  } catch(e) {
+    console.error('Image error:', e);
+    document.getElementById('mbPhotoGrid').innerHTML = [0,1,2,3].map(()=>`
+      <div class="mb-photo-cell"><div class="mb-photo-placeholder">○</div></div>
+    `).join('');
+  }
+
+  // OUTFITS
+  status.textContent = 'Outfits werden generiert…';
+  try {
+    let outfits;
+    if(useAI) {
+      try {
+        outfits = await generateOutfitsAI(style, type, location, pal);
+      } catch(e) {
+        console.warn('AI failed, using fallback', e);
+        outfits = getFallbackOutfits(type);
+      }
+    } else {
+      outfits = getFallbackOutfits(type);
+    }
+    renderOutfits(outfits.slice(0,4));
+  } catch(e) {
+    renderOutfits(getFallbackOutfits(type));
+  }
+
+  // Done
+  btn.innerHTML = '✓ Moodboard aktualisieren';
+  btn.disabled = false;
+  status.classList.remove('visible');
+  document.getElementById('btnDownload').classList.add('visible');
+});
+
+// ═══════════════════════════════════════════════════════
+// PNG DOWNLOAD
+// ═══════════════════════════════════════════════════════
+document.getElementById('btnDownload').addEventListener('click', async () => {
+  const btn = document.getElementById('btnDownload');
+  btn.textContent = 'Wird exportiert…';
+  btn.disabled = true;
+
+  try {
+    const mb = document.getElementById('moodboard');
+    const canvas = await html2canvas(mb, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: null,
+      logging: false,
+    });
+    const link = document.createElement('a');
+    const title = document.getElementById('mbTitle').value.replace(/\s+/g,'-').toLowerCase() || 'moodboard';
+    link.download = `moodboard-${title}-${Date.now()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } catch(e) {
+    alert('Export fehlgeschlagen. Bitte versuche es erneut.');
+    console.error(e);
+  }
+
+  btn.textContent = 'PNG herunterladen';
+  btn.disabled = false;
+});
+
+// ═══════════════════════════════════════════════════════
+// INIT – generate initial palette
+// ═══════════════════════════════════════════════════════
+updatePaletteUI(generatePalette('#b8936a'));
+</script>
+</body>
+</html>
